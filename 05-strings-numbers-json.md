@@ -1,133 +1,154 @@
 # فصل ۵ — رشته‌ها، اعداد، Date و JSON
 
-> 🎯 **هدف:** ابزارهای کار با داده: متدهای پرکاربرد String، تله‌های Number (و Intl برای فارسی!)، Date مدرن و JSON — زبان تبادل داده‌ی همه API ها.
+> 🎯 **هدف این فصل:** ابزارهایی که توی هر پروژه واقعی لازمت می‌شن: تمیزکاری متن (**String**)، تله‌ی خنده‌دار اعشار در کامپیوتر (**Number**)، جواهر پنهان JS برای فارسی‌سازی تاریخ و قیمت (**`Intl`**)، کار با **Date**، و بسته پستچی‌های وب یعنی **JSON**!
 
 ---
 
-## ۵.۱ — رشته‌ها (String)
+## ۵.۱ — رشته‌ها (String): گردنبندِ مهره‌های ثابت
+
+یک نکته مهم: رشته‌ها توی JS **Immutable** (تغییرناپذیر — مثل گردنبند مهره‌دوزی‌شده؛ نمی‌تونی یه مهره‌شو عوض کنی، باید یه گردنبند جدید بگیری!) هستند. پس متدهایی مثل `trim()` رشته جدید برمی‌گردونن و باید توی متغیر ذخیره‌ش کنی:
 
 ```js
 const s = "  Hello JavaScript  ";
 
-// پاکسازی و بررسی:
-s.trim();                  // "Hello JavaScript" — حذف فاصله‌های دو طرف
-s.trim().length;           // 17
-s.toUpperCase();           // همه بزرگ
-"ali@dev.ir".includes("@") // true — شامل است؟
-s.startsWith("  He");      // true
-"report.pdf".endsWith(".pdf"); // true
+// پاکسازی و چک:
+const clean = s.trim();          // "Hello JavaScript" — حذف فاصله‌های دو طرف
+clean.length;                    // 16
+clean.toUpperCase();             // همه بزرگ
+"ali@dev.ir".includes("@");      // true — شامل هست؟
+s.startsWith("  He");            // true
+"report.pdf".endsWith(".pdf");   // true
 
-// برش و جستجو:
-"2026-09-13".split("-");      // ["2026","09","13"] — split به آرایه
-["a","b"].join(", ");         // "a, b" — برعکس split
-"hello world".slice(0, 5);    // "hello" (برش با ایندکس)
-"hello".replace("l", "L");    // "heLlo" — فقط اولین!
-"hello".replaceAll("l", "L"); // "heLLo" — همه
-"a,b,c".replaceAll(",", " | ");
+// برش و چسب:
+"2026-09-13".split("-");         // ["2026", "09", "13"] — شکستن به آرایه
+["a", "b"].join(", ");           // "a, b" — برعکس split
+"hello world".slice(0, 5);       // "hello" (برش با ایندکس)
+"hello".replace("l", "L");       // "heLlo" — ⚠️ فقط اولین رو عوض می‌کنه!
+"hello".replaceAll("l", "L");    // "heLLo" — همه رو عوض می‌کنه
 
-// ترکیب با template (فصل ۱) و تبدیل:
-Number("42");       // 42
-String(42);         // "42"
-parseInt("42px");   // 42 (تا جایی که عدد است)
-parseFloat("3.14x");// 3.14
+// تبدیل بین متن و عدد:
+Number("42");                    // 42
+String(42);                      // "42"
+parseInt("42px");                // 42 (تا جایی که عدد می‌بینه می‌خونه)
+parseFloat("3.14x");             // 3.14
 ```
 
-> ⚠️ رشته‌ها در JS **immutable** اند: `s.trim()` رشته‌ی جدید می‌دهد؛ `s` بدون تغییر می‌ماند! پس نتیجه را ذخیره کن: `const clean = s.trim();`
+---
 
-## ۵.۲ — اعداد (Number) و Intl: نمایش فارسی ⭐
+## ۵.۲ — اعداد و جواهرِ `Intl` برای فارسی ⭐
+
+اول یک تله‌ی معروف از **Floating-Point Precision** (خطای دقت اعشار — چون کامپیوتر اعداد رو با صفر و یک دودویی ذخیره می‌کنه، همون‌طور که ۱/۳ توی ریاضی می‌شه `۰/۳۳۳...` و یه خُرده ته‌ش کم میاد!):
 
 ```js
-// دقت اعشاری — تله مشهور!
-0.1 + 0.2               // 0.30000000000000004
-+(0.1 + 0.2).toFixed(2) // 0.3   ← برای نمایش؛ برای پول واقعی: عدد صحیح نگه دار!
+0.1 + 0.2               // 0.30000000000000004  😳 طبیعی‌یه در استاندارد IEEE-754!
++(0.1 + 0.2).toFixed(2) // 0.3   ← برای نمایش؛ برای حساب پول واقعی همیشه ریال/سنت رو عدد صحیح نگه دار!
 
-// تبدیل‌ها:
-parseInt("42");         // 42
-Number("42");           // 42
-Number("abc");          // NaN ← Not a Number (نوعش number است!)
-Number.isNaN(NaN);      // true — چک NaN فقط با isNaN
+// بررسی NaN (Not-a-Number):
+Number("abc");          // NaN
+Number.isNaN(NaN);      // true — فقط با Number.isNaN چک کن (چون NaN === NaN می‌شه false!)
+```
 
-// Intl — فرمت‌بندی به زبان/منطقه (جواهر پنهان JS!) ⭐
+و حالا **`Intl` API** (ابزار بومی بین‌المللی‌سازی در JS — بدون نیاز به هیچ پکیج خارجی، تاریخ شمسی و جداکننده هزارگان فارسی می‌سازه!):
+
+```js
 const price = 1250000;
-new Intl.NumberFormat("fa-IR").format(price);        // "۱٬۲۵۰٬۰۰۰"
+new Intl.NumberFormat("fa-IR").format(price);          // "۱٬۲۵۰٬۰۰۰"
 new Intl.NumberFormat("fa-IR", {
   style: "currency", currency: "IRR",
-}).format(price);                                    // "۱٬۲۵۰٬۰۰۰ ریال"
+}).format(price);                                      // "۱٬۲۵۰٬۰۰۰ ریال"
 
-new Intl.DateTimeFormat("fa-IR").format(new Date()); // "۱۴۰۵/۶/۲۲"
-new Intl.ListFormat("fa-IR").format(["علی", "سارا"]); // "علی و سارا"
+new Intl.DateTimeFormat("fa-IR").format(new Date());   // "۱۴۰۵/۶/۲۲" (تاریخ شمسی!)
+new Intl.ListFormat("fa-IR").format(["علی", "سارا"]);   // "علی و سارا"
 ```
 
-(دقیقاً همین `toLocaleString("fa-IR")` را در پروژه Next خودت هم دیدی — Intl زیرش است.)
+(همون `price.toLocaleString("fa-IR")` که توی پروژه‌های React می‌بینی، زیر پوستش دقیقاً از همین `Intl` قدرت می‌گیره!)
 
-## ۵.۳ — Date: کار با تاریخ
+---
+
+## ۵.۳ — Date: کار با زمان
 
 ```js
-const now = new Date();               // الان
-const bd = new Date("1995-06-15");    // از رشته ISO
+const now = new Date();               // لحظه الان
+const bd = new Date("1995-06-15");    // از رشته استاندارد ISO
 
-now.getFullYear();  now.getMonth();   // ⚠️ 0 تا 11! ژانویه = 0
-now.getDate();      now.getDay();     // روز ماه / روز هفته (0=یکشنبه)
+now.getFullYear();
+now.getMonth();                       // ⚠️ تله قدیمی! از ۰ تا ۱۱ می‌شماره (ژانویه = 0)
+now.getDate();                        // روز ماه
+now.getDay();                         // روز هفته (۰ = یکشنبه)
 
-// محاسبه فاصله (با میلی‌ثانیه):
-const diffMs = now - bd;              // JS تاریخ‌ها را منهای هم می‌کند!
+// محاسبه فاصله زمانی (بر حسب میلی‌ثانیه):
+const diffMs = now - bd;
 const diffDays = Math.floor(diffMs / 86400000);
 
-// فرمت فارسی:
+// فرمت کامل فارسی:
 new Intl.DateTimeFormat("fa-IR", {
   dateStyle: "full",
   timeStyle: "short",
-}).format(now);   // "یکشنبه ۲۲ شهریور ۱۴۰۵، ۱۹:۴۵"
+}).format(now);
 
-// setTimeout/sleep با Date (پایه async فصل ۷):
+// اندازه‌گیری سرعت اجرا:
 const start = Date.now();
-Date.now() - start;   // چند ms گذشت
+// ... عملیات ...
+Date.now() - start;   // چند میلی‌ثانیه طول کشید
 ```
 
-> ⚠️ در اپ واقعی (منطقه‌زمانی‌ها و محاسبات پیچیده)، از کتابخانه `date-fns` یا `dayjs` استفاده کن — Date بومی برای پایه کافی است ولی تاریخ در production بغرنج است.
+> ⚠️ توی پروژه‌های واقعی با منطقه‌زمانی‌های مختلف و تقویم شمسی پیشرفته، معمولاً از کتابخونه‌هایی مثل `date-fns` یا `dayjs` (با پلاگین جلالی) کمک می‌گیرن چون کار با تاریخ در **Production** (محیط واقعی) کلی جزئیات ظریف داره.
 
-## ۵.۴ — JSON: زبان مشترک API ها
+---
+
+## ۵.۴ — JSON: زبان مشترک پستچی‌های اینترنت ✉️
+
+وقتی بک‌اند و فرانت‌اند می‌خوان با هم حرف بزنن، نمی‌تونن آبجکت زنده توی رم رو پرت کنن تو سیم اینترنت! باید تبدیلش کنن به متن استاندارد؛ به این متن می‌گن **JSON** (**JavaScript Object Notation** — زبان مشترک همه APIها):
+
+```mermaid
+flowchart LR
+    Obj1["آبجکت زنده JS<br/>{ name: 'علی', age: 25 }"] -->|"JSON.stringify()<br/>(Serialization / بسته‌بندی متنی)"| Str["رشته متنی JSON<br/>'{\"name\":\"علی\",\"age\":25}'"]
+    Str -->|"عبور از شبکه / ذخیره در حافظه"| Str2["رشته دریافتی از API"]
+    Str2 -->|"JSON.parse()<br/>(Parsing / باز کردن بسته)"| Obj2["آبجکت زنده جدید JS"]
+    style Str fill:#f59e0b,color:#fff
+    style Obj2 fill:#22c55e,color:#fff
+```
 
 ```js
 const user = { name: "علی", age: 25, skills: ["JS", "TS"] };
 
-// آبجکت → رشته (برای ارسال/ذخیره):
+// ۱) Serialization (متنی‌کردن بسته برای ارسال یا ذخیره در localStorage):
 const json = JSON.stringify(user);
 // '{"name":"علی","age":25,"skills":["JS","TS"]}'
 
-// با فرمت خوانا (برای دیباگ):
+// با فاصله و تورفتگی خوانا برای دیباگ:
 JSON.stringify(user, null, 2);
 
-// رشته → آبجکت (پاسخ API):
+// ۲) Parsing (باز کردن بسته متنی رسیده از API):
 const parsed = JSON.parse(json);
 parsed.name;    // "علی"
 
-// ⚠️ JSON.parse روی رشته نامعتبر throw می‌کند — همیشه try/catch:
+// ⚠️ اگه رشته JSON خراب باشه، JSON.parse برنامه رو می‌ترکونه — همیشه بذار تو try/catch:
 try {
   const data = JSON.parse(rawString);
 } catch {
-  console.error("JSON خراب است");
+  console.error("JSON خراب یا ناقص است!");
 }
 ```
 
-قوانین JSON: کلیدها حتماً با `"..."` دوتایی؛ کامنت ندارد؛ تابع/undefined نمی‌پذیرد. (چرخه کامل: در دوره‌ی Prisma `JSON.stringify` می‌رفت سمت API و `JSON.parse` برمی‌گشت — حالا زیرش را می‌دانی!)
+قوانین سفت‌وسخت JSON: کلیدها حتماً باید با دبل‌کوتیشن `"..."` باشند؛ کامنت قبول نمی‌کند؛ و تابع یا `undefined` توی JSON جا نمی‌شوند (حذف می‌شوند).
 
 ---
 
 ## ✅ جمع‌بندی فصل
 
-- رشته: trim/split/join/replace/include — immutable؛ نتیجه را ذخیره کن
-- اعداد: toFixed برای نمایش، Intl برای فارسی (NumberFormat/DateTimeFormat!)
-- Date: getMonth از صفر! اختلاف = میلی‌ثانیه؛ پیچیده شد → dayjs/date-fns
-- JSON: stringify/parse — زبان مشترک API؛ parse با try/catch
+- **رشته‌ها** تغییرناپذیر (**Immutable**) هستند؛ `trim`، `split`، `join`، `replaceAll`، `includes` پرکاربردترین‌هایند.
+- **اعشار** خطای `0.1 + 0.2` دارد؛ برای نمایش فارسی قیمت و تاریخ شمسی از جواهر بومی **`Intl`** استفاده کن.
+- **Date**: حواست به `getMonth()` از صفر شروع می‌شه باشه!
+- **JSON**: با `JSON.stringify` بسته‌بندی و ارسال کن، با `JSON.parse` توی `try/catch` بازش کن.
 
 ## 📝 تمرین فصل ۵
 
-1. `slugify(title)`: «مقدمه‌ای بر JS!» → رشته لاتین تمیز با `-` (راهنما: trim، lowercase، replaceAll فاصله به `-`).
-2. قیمت `1234567` را به سه شکل چاپ کن: با جداکننده فارسی، با «تومان»، و `toFixed(2)`.
-3. سن از تاریخ تولد: `getAge("1995-06-15")` — سال کامل حساب‌شده (نه فقط اختلاف سال!).
-4. یک آبجکت بساز، stringify کن، دوباره parse کن و تفاوت دو آبجکت را با `JSON.stringify(a) === JSON.stringify(b)` چک کن (و نکته‌اش را بگو: مقایسه عمیق با این روش شکننده است — ترتیب کلیدها مهم است!).
-5. چالش: `formatRelative(days)` — «امروز»، «دیروز»، «۳ روز پیش»، «۳۰ روز پیش».
+1. `slugify(title)`: رشته‌ای مثل `"  Hello JS World  "` را تمیز کند و تبدیل به `"hello-js-world"` کند (با `trim`، `toLowerCase` و `replaceAll`).
+2. قیمت `1234567` را با ۳ فرمت چاپ کن: جداکننده فارسی، به‌همراه کلمه «تومان»، و `toFixed(2)`.
+3. تابع `getAge("1995-06-15")` را بنویس که سن دقیق (با چک کردن اینکه امسال تولدش گذشته یا نه!) را برگرداند.
+4. یک آبجکت بساز، `stringify` کن، دوباره `parse` کن و ببین چرا مقایسه عمیق دو آبجکت با `JSON.stringify(a) === JSON.stringify(b)` شکننده است (راهنما: ترتیب کلیدها!).
+5. چالش: تابع `formatRelative(days)` بنویس که خروجی‌هایی مثل «امروز»، «دیروز»، «فردا»، «۳ روز پیش» بدهد.
 
 <details><summary>جواب‌ها</summary>
 
@@ -136,10 +157,9 @@ try {
 function slugify(title) {
   return title.trim().toLowerCase().replaceAll(/\s+/g, "-");
 }
-// (regex \s+ = یک یا چند فاصله — فصل ۸ آشناتر می‌شود)
 
 // ۲
-new Intl.NumberFormat("fa-IR").format(1234567);           // ۱٬۲۳۴٬۵۶۷
+new Intl.NumberFormat("fa-IR").format(1234567);             // ۱٬۲۳۴٬۵۶۷
 new Intl.NumberFormat("fa-IR").format(1234567) + " تومان";
 Number(1234567).toFixed(2);                                // "1234567.00"
 
@@ -155,6 +175,8 @@ function getAge(birthDateString) {
   return age;
 }
 
+// ۴: اگه ترتیب کلیدها فرق کنه ({a:1, b:2} vs {b:2, a:1})، رشته JSON متفاوت می‌شه!
+
 // ۵
 function formatRelative(days) {
   if (days === 0) return "امروز";
@@ -165,4 +187,4 @@ function formatRelative(days) {
 ```
 </details>
 
-➡️ **فصل بعد:** DOM و رویدادها — JS را به صفحه وصل می‌کنیم!
+➡️ **فصل بعد:** صفحه‌های وب رو زنده می‌کنیم — **DOM**، ساخت و حذف تگ‌ها، امنیت در برابر **XSS** و مدیریت کلیک و فرم!

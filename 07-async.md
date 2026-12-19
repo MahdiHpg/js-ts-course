@@ -1,57 +1,68 @@
-# فصل ۷ — Async کامل: Promise، async/await و fetch
+# فصل ۷ — Async کامل: Promise، `async/await`، `fetch` و Event Loop
 
-> 🎯 **هدف:** مهم‌ترین فصل JS — ۹۰٪ کار دولوپر مرورگر منتظر ماندن است: fetch از سرور، تایمر، فایل. سه نسل (callback → Promise → async/await)، event loop و الگوهای واقعی.
+> 🎯 **هدف این فصل:** رسیدیم به قلب تپنده‌ی JavaScript! توی دنیای وب، ۹۰٪ وقتت منتظر سرور، تایمر یا دیتابیس هستی. امروز با تمثیل رستوران یاد می‌گیری چطور JS با یک آشپز تنها، هم‌زمان هزار تا سفارش رو مدیریت می‌کنه: از **Promise** و **`async/await`** تا **`fetch`** و **Event Loop**!
 
 ---
 
-## ۷.۱ — چرا async؟ و Callback
+## ۷.۱ — چرا Async؟ (داستان آشپزِ تک‌نفره!)
 
-JS single-threaded است — یک کار در آن لحظه. اگر fetch سرور (۲ ثانیه) بلاک می‌کرد، کل صفحه فریز می‌شد! پس عملیات طولانی **ناهمگام** (async) اجرا می‌شوند: «شروع کن، ادامه بده، وقتی حاضر شد مرا صدا بزن».
+جاوااسکریپت **Single-threaded** (تک‌نخی — یعنی توی کل آشپزخونه‌ش فقط **یک دونه آشپز** بیشتر نداره!) است. تصور کن مشتری اول پیتزا سفارش بده که ۲۰ دقیقه توی فر طول می‌کشه. اگه آشپز دست‌به‌سینه جلوی فر وایسه تا پیتزا بپزه (**Synchronous / همگام**)، بقیه مشتری‌ها پشت در صف می‌بندن و کل صفحه مرورگر فریز می‌شه!
+
+پس آشپز زرنگ چیکار می‌کنه؟ پیتزا رو می‌ذاره توی فر، یک **بیپر رسید** می‌ده دست مشتری، و فوراً می‌ره سفارش میز بعدی رو می‌گیره (**Asynchronous / ناهمگام**)!
 
 ```js
-// نسل ۱: callback (فصل ۳ دیدی)
+// نسل ۱ (قدیمی): Callback — توی فصل ۳ دیدیم چطور به «هرم مرگ» ختم می‌شد:
 getUser(1, (user) => {
-  console.log(user);
   getOrders(user, (orders) => {
     getDetails(orders[0], (details) => {
-      // 💀 callback hell — هرم آبی، مدیریت خطا فاجعه
+      // 💀 Callback Hell — مدیریت خطا و خوندنش کابوسه!
     });
   });
 });
 ```
 
-## ۷.۲ — Promise: قولِ نتیجه آینده
+---
 
-**Promise** = رسیدی برای نتیجه‌ی عملیات async — سه وضعیت: `pending` (در راه) → `fulfilled` (رسید ✅) یا `rejected` (شکست ❌) — و بعدش قفل می‌شود.
+## ۷.۲ — Promise: رسیدِ سفارش پیتزا 🍕
+
+**Promise** (پرامیس / وعده — همون رسید یا بیپر سفارش پیتزا! یا آخرش آماده می‌شه `fulfilled` ✅، یا می‌سوزه `rejected` ❌؛ تا قبلشم که تو فره یعنی `pending` ⏳!).
+
+```mermaid
+stateDiagram-v2
+    [*] --> pending: "ثبت سفارش (شروع عملیات async)"
+    pending --> fulfilled: "resolve(data) — پیتزا آماده شد ✅"
+    pending --> rejected: "reject(err) — فر سوخت یا اینترنت قطع شد ❌"
+```
 
 ```js
 const p = fetch("https://api.example.com/user/1");
-// p فوراً یک Promise است — هنوز داده ندارد!
+// p همون لحظه یک Promise (رسید) است — هنوز پیتزا نرسیده!
 
-// مصرف:
-p.then((response) => response.json())     // then: وقتی موفق شد
- .then((data) => console.log(data))
- .catch((err) => console.error("شکست:", err))   // catch: خطا
- .finally(() => console.log("تمام شد"));        // finally: در هر صورت
+p.then((response) => response.json())           // وقتی آماده شد: تبدیل به JSON کن
+ .then((data) => console.log(data))             // داده دستت رسید!
+ .catch((err) => console.error("شکست:", err))   // اگه وسط راه خطا خورد
+ .finally(() => console.log("تمام شد"));        // چه موفق چه شکست، این آخرش اجرا می‌شه
 
-// ساخت Promise دستی:
+// ساختن Promise دستی (مثلاً تابع مکث / sleep):
 const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 wait(1000).then(() => console.log("یک ثانیه گذشت!"));
 
-// ساخت خطا:
-const fail = Promise.reject(new Error("اوپس"));
+// ساخت خطای فوری:
+const fail = Promise.reject(new Error("اوپس!"));
 fail.catch((e) => console.error(e.message));
 ```
 
-## ۷.۳ — async/await: خوانایی همگام ⭐
+---
 
-شیرین‌سازی Promise ها — کد async که مثل sync خوانده می‌شود:
+## ۷.۳ — `async/await`: کد ناهمگام با خواناییِ داستان! ⭐
+
+**`async/await`** یک **Syntactic Sugar** (قندِ سینتکسی — ظاهر شیرین و راحت روی همون Promiseهای قبلی!) است تا کدِ async را مثل کد خط‌به‌خط عادی بخونی:
 
 ```js
 async function loadUser(id) {
   try {
     const res = await fetch(`https://api.example.com/user/${id}`);
-    if (!res.ok) throw new Error(`HTTP ${res.status}`);   // fetch روی 404 throw نمی‌کند!
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);   // ⚠️ fetch روی 404 خطا نمی‌ده!
     const user = await res.json();
     return user;
   } catch (err) {
@@ -63,45 +74,53 @@ async function loadUser(id) {
 }
 ```
 
-قوانین:
-- `await` فقط داخل تابع `async` (یا top-level در ماژول‌ها)
-- `await` فقط Promise ها را متوقف «منطقی» می‌کند (thread بلاک نمی‌شود!)
-- خطای await شده = throw → با try/catch
-- تابع async همیشه Promise برمی‌گرداند — حتی بدون await
+قوانین سریع:
+- `await` فقط داخل تابع `async` (یا سطح اول ماژول ESM) مجاز است.
+- `await` فقط **منتظر موندنِ منطقی** توی همون تابع رو نگه می‌داره — کل صفحه رو فریز نمی‌کنه!
+- هر خطایی توی `await` می‌پره توی `catch`.
+- هر تابع `async` همیشه یک `Promise` برمی‌گرداند.
 
-### Waterfall در برابر موازی ⭐
+### تله‌ی Waterfall در برابر اجرای موازی ⭐
+
+**Waterfall** (آبشار کُند — وقتی دو تا کارِ مستقل رو الکی پشت‌سرهم صف می‌بندی تا یکی یکی تموم شن!):
 
 ```js
-// ❌ سریالی: ۵۰۰ms + ۳۰۰ms = ۸۰۰ms
+// ❌ سریالی (Waterfall): ۵۰۰ms + ۳۰۰ms = ۸۰۰ms تلف شد!
 const user = await getUser();
 const posts = await getPosts();
 
-// ✅ موازی: ۵۰۰ms
+// ✅ موازی با Promise.all: جفتشون با هم میرن تو فر → ۵۰۰ms!
 const [user, posts] = await Promise.all([getUser(), getPosts()]);
 
-// ✅ بهینه‌تر: همه را می‌خواهیم حتی اگر یکی شکست خورد
+// ✅ با Promise.allSettled: گزارش همه رو می‌خوای حتی اگه یکیش شکست بخوره
 const results = await Promise.allSettled([getUser(), getPosts()]);
-// [{status:"fulfilled",value:...}, {status:"rejected",reason:...}]
+// [{ status: "fulfilled", value: ... }, { status: "rejected", reason: ... }]
 
-// ✅ timeout دستی با race:
-const result = await Promise.race([fetch(url), wait(3000).then(() => { throw new Error("timeout") })]);
+// ✅ Timeout دستی با race:
+const result = await Promise.race([
+  fetch(url),
+  wait(3000).then(() => { throw new Error("timeout"); }),
+]);
 ```
 
 | ابزار | رفتار |
 |---|---|
-| `Promise.all` | یکی شکست = همه reject |
-| `Promise.allSettled` | همه را گزارش می‌دهد |
-| `Promise.race` | اولین settle برنده است |
-| `Promise.any` | اولین **موفق** برنده است |
+| `Promise.all` | همه با هم — یکی شکست بخوره، کلش `reject` می‌شه |
+| `Promise.allSettled` | صبر می‌کنه همه تموم شن و نتیجه تک‌تکشون رو گزارش می‌ده |
+| `Promise.race` | اولین کسی که جواب داد (موفق یا شکست) برنده است |
+| `Promise.any` | اولین کسی که **موفق** شد برنده است |
 
-## ۷.۴ — fetch: درخواست واقعی
+---
+
+## ۷.۴ — `fetch`: درخواست واقعی به سرور
 
 ```js
 // GET ساده:
 const res = await fetch("https://api.site.com/products");
-const data = await res.json();       // ⚠️ دو مرحله: پاسخ → بدنه JSON
+if (!res.ok) throw new Error(`HTTP ${res.status}`);
+const data = await res.json();       // ⚠️ دو مرحله‌ست: هدر جواب → خواندن بدنه JSON (اونم await می‌خواد!)
 
-// POST با بدنه و هدر:
+// POST با بدنه JSON و توکن:
 await fetch("https://api.site.com/orders", {
   method: "POST",
   headers: {
@@ -110,43 +129,61 @@ await fetch("https://api.site.com/orders", {
   },
   body: JSON.stringify({ productId: 1, qty: 2 }),
 });
-
-// چک پاسخ — دو نکته‌ای که همه یادشان می‌رود:
-// ۱) fetch روی 404/500 ارور نمی‌دهد! خودت چک کن:
-if (!res.ok) throw new Error(`HTTP ${res.status}`);
-// ۲) res.json() هم خودش Promise است — await لازم دارد
 ```
 
-## ۷.۵ — Event Loop: چرا این ترتیب؟ (سوال مصاحبه ⭐)
+> ⚠️ **دو نکته‌ای که ۹۰٪ مبتدی‌ها فراموش می‌کنن:** (۱) `fetch` اگر سرور `404` یا `500` برگردونه ارور **پرتاب نمی‌کنه** (فقط اگه اینترنت قطع شه خطا می‌ده!)؛ پس همیشه `if (!res.ok)` رو چک کن؛ (۲) `res.json()` خودش یک Promise است و `await` لازم دارد.
+
+---
+
+## ۷.۵ — Event Loop: ناظم نوبت‌دهی JS (سوال شماره ۱ مصاحبه ⭐)
+
+**Event Loop** (حلقه رویداد — ناظمِ نوبت‌دهنده JS!) دقیقاً تعیین می‌کنه کدها به چه ترتیبی برن توی **Call Stack** (میزِ کار آشپز):
+
+```mermaid
+flowchart TD
+    CS["۱) Call Stack<br/>(میز کار آشپز — کدهای Sync فوری)"] -->|"کار طولانی؟ بفرست بیرون"| API["Web APIs / Node<br/>(fetch، setTimeout)"]
+    API -->|"Promise / await آماده شد"| Micro["۲) Microtask Queue<br/>(صف VIP! ⚡ اولویت اول)"]
+    API -->|"setTimeout آماده شد"| Macro["۳) Macrotask Queue<br/>(صف عادی 🐢 اولویت دوم)"]
+    Micro -->|"Event Loop اول کل صف VIP رو خالی می‌کنه"| CS
+    Macro -->|"وقتی VIP خالی شد، یکی از صف عادی برمی‌داره"| CS
+    style Micro fill:#22c55e,color:#fff
+    style Macro fill:#f59e0b,color:#fff
+    style CS fill:#3b82f6,color:#fff
+```
+
+بیا با چشم خودت امتحانش کنی:
 
 ```js
 console.log("1 — sync");
 setTimeout(() => console.log("4 — macrotask"), 0);
 Promise.resolve().then(() => console.log("3 — microtask"));
 console.log("2 — sync");
-// خروجی: 1 → 2 → 3 → 4
+
+// خروجی دقیق:
+// 1 — sync
+// 2 — sync
+// 3 — microtask   ← صف VIP (Promise) جلوتر از setTimeout میاد، حتی با تاخیر 0ms!
+// 4 — macrotask
 ```
 
-ترتیب حلقه: **کد sync → همه microtask ها (Promise ها) → یک macrotask (setTimeout) → microtask ها → ...**
-
-یعنی `setTimeout(fn, 0)` یعنی «در صف بعدی» نه «الان». و به همین دلیل await ها صفحه را فریز نمی‌کنند — فقط جریان آن تابع منطقاً منتظر می‌ماند.
+قانون طلایی در یک خط: **اول همه‌ی کدهای Sync → بعد کل صف VIP (`Microtask` مثل Promise و بعد از `await`) → بعد یک دونه از صف عادی (`Macrotask` مثل `setTimeout`) → دوباره چک کردن VIP → ...**
 
 ---
 
 ## ✅ جمع‌بندی فصل
 
-- چرا async: single-thread بودن؛ عملیات طولانی نباید بلاک کند
-- Promise: pending→fulfilled/rejected؛ then/catch/finally
-- **async/await**: خوانا؛ try/catch؛ `Promise.all` برای موازی (ضد waterfall)
-- fetch: دو مرحله (پاسخ → json)، `res.ok` را چک کن، POST با headers/body
-- event loop: sync → microtask → macrotask
+- جاوااسکریپت تک‌نخی است؛ کارهای زمان‌بر برای فریز نشدن برنامه **Async** اجرا می‌شوند.
+- **Promise**: رسید سفارش با ۳ حالت `pending` / `fulfilled` / `rejected`.
+- **`async/await`**: ظاهر خوانای sync روی Promise؛ با `try/catch` و `Promise.all` (ضد **Waterfall**).
+- **`fetch`**: حتماً `if (!res.ok)` و `await res.json()` را رعایت کن.
+- **Event Loop**: ترتیب همیشگی `Sync ← Microtask (Promise) ← Macrotask (setTimeout)`.
 
-## 📝 تمرین فصل ۷ (با API رایگان https://jsonplaceholder.typicode.com)
+## 📝 تمرین فصل ۷ (تست واقعی با API رایگان `https://jsonplaceholder.typicode.com`)
 
-1. `getUser(id)`: با fetch کاربر را بگیر و برگردان — با چک `res.ok` و try/catch.
-2. دو fetch موازی (users و posts) با Promise.all و خروجی ترکیبی.
-3. تابع `withTimeout(promise, ms)`: اگر promise تا X ms جواب نداد، reject با «timeout» — با Promise.race.
-4. خروجی را حدس بزن (فصل event loop):
+1. `getUser(id)`: با `fetch` کاربر را بگیر و برگردان — همراه با چک کردن `res.ok` و `try/catch`.
+2. دو درخواست موازی (`users` و `posts`) با `Promise.all` بفرست و تعداد هرکدام را چاپ کن.
+3. تابع `withTimeout(promise, ms)` بنویس: اگر `promise` تا `ms` میلی‌ثانیه جواب نداد، با `"timeout"` خطا بدهد (با `Promise.race`).
+4. بدون اجرا حدس بزن خروجی چیه:
 ```js
 (async () => {
   console.log("A");
@@ -155,7 +192,7 @@ console.log("2 — sync");
 })();
 console.log("C");
 ```
-5. چالش واقعی: تابع `retry(fn, times)` بنویس — fetch را تا n بار تلاش کند با فاصله فزاینده (backoff).
+5. چالش واقعی: تابع `retry(fn, times)` بنویس که اگر درخواست شکست خورد، تا `times` بار با تاخیر دو برابر شونده (**Exponential Backoff**) دوباره تلاش کند!
 
 <details><summary>جواب‌ها</summary>
 
@@ -174,8 +211,8 @@ async function getUser(id) {
 
 // ۲
 const [users, posts] = await Promise.all([
-  fetch(".../users").then(r => r.json()),
-  fetch(".../posts").then(r => r.json()),
+  fetch("https://jsonplaceholder.typicode.com/users").then(r => r.json()),
+  fetch("https://jsonplaceholder.typicode.com/posts").then(r => r.json()),
 ]);
 
 // ۳
@@ -186,18 +223,22 @@ function withTimeout(promise, ms) {
   return Promise.race([promise, timeout]);
 }
 
-// ۴: A C B — بعد از await، بقیه تابع به microtask می‌رود؛ C (sync) اول چاپ می‌شود.
+// ۴: خروجی ← A  C  B
+// توضیح: تا خط await فوری اجرا می‌شه (A چاپ می‌شه)؛ بقیه تابع می‌ره توی صف VIP (Microtask)؛
+// پس اول C (sync) چاپ می‌شه و بعد نوبت B می‌رسه!
+
 // ۵
+const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 async function retry(fn, times = 3, delay = 500) {
   try {
     return await fn();
   } catch (err) {
     if (times <= 1) throw err;
     await wait(delay);
-    return retry(fn, times - 1, delay * 2);   // backoff فزاینده
+    return retry(fn, times - 1, delay * 2);
   }
 }
 ```
 </details>
 
-➡️ **فصل بعد:** ماژول‌ها، مدیریت خطای حرفه‌ای و دیباگ — پایان بخش JS!
+➡️ **فصل بعد:** آخرین فصل JavaScript — چیدن کد توی ماژول‌های تمیز (`import/export`)، شکار باگ‌ها با **DevTools** و ساخت تور ایمنی برای خطاها!

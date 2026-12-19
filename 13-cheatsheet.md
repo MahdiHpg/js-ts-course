@@ -45,7 +45,7 @@ Object.keys(obj) / entries(obj)
 .map(fn)      // تبدیل
 .filter(fn)   // حذف
 .find(fn)     // اولین
-.reduce((acc, x) => ..., init)  // تاخوردن
+.reduce((acc, x) => ..., init)  // جمع‌بندی / تجمیع (کاهش آرایه به یک مقدار)
 .some(fn) / every(fn)
 sort((a,b) => a - b)
 groupBy: reduce + (acc[k] ??= []).push(x)
@@ -171,6 +171,6 @@ flowchart LR
 
 1. **TS را با سخت‌گیری یاد بگیر، نه با فرار:** `any` و `as` وسوسه‌انگیزند — هر بار که استفاده کردی بپرس «راه درستش چی بود؟» — همین تمرین، تو را senior می‌کند.
 2. **JS عمیق = TS سریع:** closure، event loop و متدهای آرایه را که واقعاً فهمیده باشی، TS برایت فقط قوانین است، نه درس جدید.
-3. **داکیومنت رسمی دوست توست:** [developer.mozilla.org (MDN)](https://developer.mozilla.org) برای JS (بهترین مرجع دنیا — حتی فارسی‌سازی دارد) و [typescriptlang.org/docs](https://www.typescriptlang.org/docs/handbook/) — هر دویی که این دوره کوتاهش کرده.
+3. **داکیومنت رسمی دوست توست:** [developer.mozilla.org (MDN)](https://developer.mozilla.org) برای JS (بهترین و کامل‌ترین مرجع وب در دنیا) و [typescriptlang.org/docs](https://www.typescriptlang.org/docs/handbook/) — هر نکته‌ای که این دوره خلاصه‌اش کرده، آنجاست.
 
 **پایان دوره:** تو از «متغیر یعنی چی؟» به «generic با constraint و utility type» رسیدی — و حالا در هر پروژه‌ای، هر زبانی از این دو، راحت کد می‌زنی. قدم بعدی در کتابخانه‌ات: دوره ۶ (React/Next) را با چشم TS دوباره بخوان — همه‌چیز عمیق‌تر دیده می‌شود! 🟨🔷🚀

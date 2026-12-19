@@ -1,12 +1,14 @@
-# فصل ۶ — DOM و رویدادها: زنده کردن صفحه
+# فصل ۶ — DOM و رویدادها: زنده کردن صفحه وب
 
-> 🎯 **هدف:** JS بدون DOM فقط محاسبه است — با DOM صفحه ساخته می‌شود. انتخاب عناصر، تغییر متن/استایل، ساخت عنصر و مدیریت رویداد. (در React این کارها خودکار می‌شوند — ولی برای فهم React و پروژه‌های vanilla، این پایه‌ست.)
+> 🎯 **هدف این فصل:** تا الان کدهامون فقط توی کنسول سیاه ترمینال چاپ می‌شدن؛ الان JavaScript را می‌بندیم به صفحه واقعی HTML! **DOM** (شجره‌نامه صفحه وب) رو می‌شناسی، با کلیک و تایپ کاربر تعامل می‌کنی و می‌بینی زیر کاپوت React دقیقاً چه خبر است.
 
 ---
 
-## ۶.۱ — انتخاب عناصر
+## ۶.۱ — DOM چیست و چطور عنصر انتخاب کنیم؟
 
-یک فایل `index.html` بساز:
+**DOM** (**Document Object Model** — مدل شئ‌گرای سند؛ فرض کن صفحه HTML تو یک **درخت خانوادگی** است! `document` ریشه‌ی درخته، `body` تنه‌ست و هر تگ `<h1>`، `<button>` یا `<li>` یک شاخه و برگ روی این درخت محسوب می‌شن که JS می‌تونه رنگ و متنشون رو عوض کنه!).
+
+یک فایل `index.html` بساز و با مرورگر بازش کن:
 
 ```html
 <!DOCTYPE html>
@@ -17,79 +19,100 @@
   <p class="msg">پیام دوم</p>
   <button id="btn">کلیک کن</button>
   <ul id="list"></ul>
-  <script src="app.js"></script>   ← آخر body تا عناصر موجود باشند
+  <script src="app.js"></script>   <!-- آخر body بذار تا تگ‌های بالا قبلاً ساخته شده باشن! -->
 </body>
 </html>
 ```
 
 ```js
-// انتخاب:
+// شکار کردن عناصر با CSS Selector (مدرن‌ترین روش):
 const title = document.getElementById("title");
-const msgs  = document.querySelectorAll(".msg");   // NodeList همه .msg ها
-const btn   = document.querySelector("#btn");      // سلکتور CSS — مدرن‌ترین
+const msgs  = document.querySelectorAll(".msg");   // لیست همه .msg ها (NodeList)
+const btn   = document.querySelector("#btn");      // اولین عنصر منطبق
 
-// خواندن و نوشتن:
-title.textContent = "سلام دنیای DOM!";     // متن
-title.innerHTML = "سلام <strong>دنیای</strong>!";  // HTML (⚠️ فقط داده معتمد!)
+// تغییر متن و محتوا:
+title.textContent = "سلام دنیای DOM!";             // ✅ امن و تمیز برای متن
+title.innerHTML = "سلام <strong>دنیای</strong>!";  // ⚠️ فقط برای داده‌های مطمئن خودت!
 
-// استایل و کلاس:
+// تغییر ظاهر و کلاس‌های CSS:
 title.style.color = "crimson";
 title.classList.add("active");
-title.classList.toggle("hidden");           // اگر بود بردار، نبود بگذار
+title.classList.toggle("hidden");                  // اگه بود برش دار، نبود بذارش!
 
-// attribute ها:
+// Attribute ها:
 btn.setAttribute("disabled", "true");
 btn.getAttribute("id");
 ```
 
-> ⚠️ `innerHTML` با داده‌ی کاربر = دروازه XSS (تزریق اسکریپت)! برای متن همیشه `textContent`.
+> ⚠️ **هشدار امنیتی XSS (Cross-Site Scripting — تزریق اسکریپت مخرب):** هیچ‌وقت متنی که از کاربر یا API گرفتی رو مستقیم نریز توی `innerHTML`! اگه کاربر اسمشو بذاره `<img src=x onerror="stealCookie()">`، کُدش توی مرورگر بقیه اجرا می‌شه! برای متن ساده همیشه `textContent` بذار.
 
-## ۶.۲ — ساخت و حذف عناصر
+---
+
+## ۶.۲ — ساخت و حذف تگ‌ها روی هوا
 
 ```js
 const list = document.querySelector("#list");
 
-const li = document.createElement("li");
+const li = document.createElement("li");     // ساخت یک برگ جدید در حافظه
 li.textContent = "یادگیری DOM";
 li.classList.add("item");
-list.appendChild(li);              // به انتها اضافه شو
+list.appendChild(li);                        // وصل کردن برگ به شاخه #list روی صفحه
 
 // حذف:
 li.remove();
 ```
 
-## ۶.۳ — رویدادها (Events) ⭐
+---
+
+## ۶.۳ — رویدادها (Events): گوش‌به‌زنگِ کاربر ⭐
+
+**Event Listener** (شنونده رویداد — مثل زنگِ درِ خونه! به مرورگر می‌گی «هر وقت کاربر روی این دکمه کلیک کرد یا تایپ کرد، این تابع رو صدا بزن!»):
+
+```mermaid
+flowchart LR
+    U["کاربر کلیک یا سابمیت می‌کنه 🖱️"] --> L["Event Listener گوش می‌ده"]
+    L --> P{"آیا فرمه؟"}
+    P -->|"بله"| PD["e.preventDefault()<br/>جلوی رفرش صفحه رو بگیر!"]
+    P -->|"نه"| DOM["تغییر DOM:<br/>textContent / classList / createElement"]
+    PD --> DOM
+    style PD fill:#f59e0b,color:#fff
+    style DOM fill:#22c55e,color:#fff
+```
 
 ```js
 const btn = document.querySelector("#btn");
 
 btn.addEventListener("click", (event) => {
-  console.log("کلیک شد!", event.target);   // event = اطلاعات رویداد
+  console.log("کلیک شد روی:", event.target);   // event = بسته اطلاعات رویداد
   title.textContent = "کلیک شد!";
 });
 
-// رویدادهای پرکاربرد:
-// click، input (تایپ زنده)، change (تغییر مقدار)، submit (فرم!)
-// keydown، mouseenter، scroll، load
+// رویدادهای معروفی که هر روز می‌بینی:
+// click, input (هر کلید تایپ زنده), change (تغییر مقدار), submit (ارسال فرم)
+// keydown, mouseenter, scroll, load
 
-// فرم — با preventDefault (جلوگیری از رفرش صفحه):
+// فرم — همیشه ترمزِ رفرش (preventDefault) رو بکش!
 const form = document.querySelector("#contact");
 form.addEventListener("submit", (e) => {
-  e.preventDefault();                       // بدون این: صفحه refresh می‌شود!
+  e.preventDefault();                          // بدون این، صفحه رفرش می‌شه و کل اطلاعات می‌پره!
   const name = form.elements.name.value;
   console.log("ارسال:", name);
 });
 
-// ورودی زنده:
+// جستجوی زنده با input:
 const search = document.querySelector("#search");
 search.addEventListener("input", (e) => {
-  console.log("تایپ شد:", e.target.value);  // هر کلید — debounce فصل ۳!
+  console.log("تایپ شد:", e.target.value);     // توی اپ واقعی با debounce فصل ۳ ترکیبش می‌کنی!
 });
 ```
 
-> 🔗 این دقیقاً همان چیزی است که React برایت **خودکار** می‌کند: `<button onClick={...}>` زیرش همین `addEventListener` است. فهم این فصل = فهم اینکه React چه دردی را حل می‌کند.
+> 🔗 **پل به React:** اون `<button onClick={handleClick}>` توی React، زیر پوستش دقیقاً همین `addEventListener` است! وقتی دستت توی JS خالص راه بیفته، میفهمی React دقیقاً چه کارهای تکراری‌ای رو داره برات خودکار می‌کنه.
 
-## ۶.۴ — پروژه کوچک: لیست کارها (vanilla)
+---
+
+## ۶.۴ — پروژه کوچک: لیست کارها (Vanilla JS)
+
+**Vanilla JS** (جاسکریپت خالص / وانیلی — اصطلاح دولوپرها وقتی بدون هیچ کتابخونه و فریم‌ورکی فقط با خودِ JS خالص کد می‌زنی!):
 
 ```js
 const form  = document.querySelector("#todo-form");
@@ -99,38 +122,35 @@ const list  = document.querySelector("#todo-list");
 form.addEventListener("submit", (e) => {
   e.preventDefault();
   const text = input.value.trim();
-  if (!text) return;                       // خالی؟ هیچی
+  if (!text) return;                       // خالی بود؟ بی‌خیال شو
 
   const li = document.createElement("li");
-  li.textContent = text;
+  li.textContent = text;                   // امن در برابر XSS!
   li.addEventListener("click", () => {
-    li.classList.toggle("done");           // کلیک روی آیتم = انجام شده
+    li.classList.toggle("done");           // کلیک روی کار = خط بخوره / انجام شده
   });
 
   list.appendChild(li);
-  input.value = "";                        // پاک کردن input
+  input.value = "";                        // خالی کردن کادر برای کار بعدی
 });
 ```
-
-همین TODO را در فصل ۸ مرور Next با React/Server Action دیدی — مقایسه کن: React با state، DOM را خودش sync می‌کند؛ اینجا تو دستی می‌سازی.
 
 ---
 
 ## ✅ جمع‌بندی فصل
 
-- انتخاب: `querySelector` (سلکتور CSS) + `getElementById`
-- `textContent` برای متن (امن)؛ `innerHTML` فقط با داده معتمد
-- `createElement` + `appendChild`؛ `classList.toggle`
-- `addEventListener` + `preventDefault` در فرم‌ها؛ رویداد input زنده است
-- React همین درد را خودکار حل می‌کند — الان می‌فهمی چرا محبوب است!
+- **DOM** درخت صفحه وب است؛ با `querySelector` شکار کن، با `textContent` امن متن بذار (حواست به **XSS** توی `innerHTML` باشه!).
+- ساخت و حذف پویا: `createElement` + `appendChild` و `remove()`.
+- **Event Listener** (`addEventListener`): در فرم‌ها حتماً `e.preventDefault()` بزن تا صفحه رفرش نشود.
+- تجربه **Vanilla JS** چشمت را به نحوه کارکرد واقعی React باز می‌کند.
 
 ## 📝 تمرین فصل ۶
 
-1. صفحه‌ای با یک input و یک `<h2>`: هر چه تایپ می‌شود فوری در h2 نمایش داده شود (رویداد input).
-2. دکمه‌ای بساز که با هر کلیک یک عدد را یکی زیاد کند و در خودش نشان دهد (closure/state با متغیر بیرونی).
-3. لیست رنگ‌ها در JS: با for...of برای هر رنگ یک `<li>` با `background` همان رنگ بساز.
-4. فرمی با چک طول متن: زیر ۳ حرف، دکمه submit غیرفعال شود (`disabled`).
-5. چالش: دکمه «تم» — با هر کلیک `dark` کلاس روی `<body>` toggle شود و متن دکمه عوض شود.
+1. صفحه‌ای با یک `<input>` و یک `<h2>` بساز: هر چی تایپ می‌شه همون لحظه توی `h2` نمایش داده شه (رویداد `input`).
+2. دکمه‌ای بساز که با هر کلیک، عدد داخلش را یکی زیاد کند.
+3. یک آرایه رنگ‌ها توی JS بساز و با `for...of` برای هر رنگ یک `<li>` با `style.background` همون رنگ بساز و بچسبون به لیست.
+4. فرمی بساز که تا وقتی طول متن کمتر از ۳ حرف است، دکمه `submit` غیرفعال (`disabled = true`) بماند.
+5. چالش: دکمه «تغییر تم» — با هر کلیک کلاس `dark` را روی `document.body` حالت `toggle` بزن و متن دکمه را بین `"☀️ روشن"` و `"🌙 تاریک"` عوض کن.
 
 <details><summary>جواب‌های ۱، ۲ و ۵</summary>
 
@@ -159,4 +179,4 @@ themeBtn.addEventListener("click", () => {
 ```
 </details>
 
-➡️ **فصل بعد:** Async — بزرگ‌ترین و مهم‌ترین فصل JS: fetch، Promise و async/await.
+➡️ **فصل بعد:** مهم‌ترین و پُرسوال‌ترین فصل JavaScript در مصاحبه‌ها — دنیای **Async**، **Promise**، `async/await`، `fetch` و راز **Event Loop**!

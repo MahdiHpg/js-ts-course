@@ -40,7 +40,7 @@ res.data[0].titel;        // ❌ ارور کامپایل — غلط املایی
 
 > ⚠️ نکته صادقانه: `as Promise<T>` یعنی «به API اعتماد می‌کنم که همین شکل را می‌فرستد». اگر API غیرقابل‌اعتماد است یا نسخه‌اش عوض می‌شود → **zod** (بخش ۱۲.۳) داده را در runtime هم چک می‌کند.
 
-**ابزار طلایی:** [GraphQL Code Generator] یا [OpenAPI typescript] تایپ‌ها را از سرویس خود API تولید می‌کنند — صفر دست‌نویسی.
+**ابزار طلایی:** [GraphQL Code Generator](https://the-guild.dev/graphql/codegen) یا [openapi-typescript](https://openapi-ts.dev/) تایپ‌ها را از سرویس خود API تولید می‌کنند — صفر دست‌نویسی.
 
 ---
 
@@ -68,7 +68,7 @@ function ProductCard({ product, onSelect, highlighted = false }: ProductCardProp
 ```
 
 ```tsx
-// رویدادها — تایپ‌های React:
+// رویدادها — تایپ‌های React (در React 19 تایپ جدید SubmitEvent برای فرم هم معرفی شده):
 import type { ChangeEvent, FormEvent, KeyboardEvent } from "react";
 
 function SearchBox() {
@@ -78,6 +78,7 @@ function SearchBox() {
     setQuery(e.target.value);              // ✅ autocomplete کامل
   }
   function handleSubmit(e: FormEvent<HTMLFormElement>) {
+    // نکته React 19: در پروژه‌های جدید می‌توانید از React.SubmitEvent<HTMLFormElement> هم استفاده کنید
     e.preventDefault();
   }
   function onKey(e: KeyboardEvent<HTMLInputElement>) {
@@ -94,7 +95,7 @@ const [status, setStatus] = useState<"idle" | "loading">("idle");
 const [items, setItems] = useState<Product[]>([]);
 
 // ترفند: تایپ را از داده استخراج کن (Single source of truth):
-type Product = typeof products[0];      // اگر products از جایی import شده!
+type Product = (typeof products)[number];      // اگر products از جایی import شده!
 
 // useRef با نوع:
 const inputRef = useRef<HTMLInputElement>(null);
@@ -171,7 +172,7 @@ const parsed = FormSchema.safeParse(Object.fromEntries(formData));
 
 1. برای API https://jsonplaceholder.typicode.com/todos تایپ Todo بساز (id, userId, title, completed) و `fetchJson<Todo[]>` را بنویس و مصرف کن — autocomplete را ببین.
 2. کامپوننت `TodoItem` با props تایپ‌دار (todo + onToggle) بنویس — و یک props غلط بده تا ارور کامپایل را ببینی.
-3. zod schema برای فرم تماس (نام، ایمیل با `.email()`، پیام min 10) بنویس؛ `z.infer` بگیر و یک داده غلط را safeParse کن — پیام‌های ارور را بخوان.
+3. zod schema برای فرم تماس (نام، ایمیل با `z.email()`، پیام min 10) بنویس؛ `z.infer` بگیر و یک داده غلط را safeParse کن — پیام‌های ارور را بخوان.
 4. چالش: `fetchJson` را با zod ترکیب کن: `fetchValidated<T>(url, schema: z.ZodType<T>): Promise<T>` — که هم fetch کند هم validate.
 
 <details><summary>جواب‌ها</summary>
@@ -204,7 +205,7 @@ function TodoItem({ todo, onToggle }: TodoItemProps) {
 // ۳
 const ContactSchema = z.object({
   name: z.string().min(1, "نام الزامی است"),
-  email: z.string().email("ایمیل نامعتبر"),
+  email: z.email("ایمیل نامعتبر"), // در Zod v4؛ در Zod v3 به شکل z.string().email() بود
   message: z.string().min(10, "پیام حداقل ۱۰ کاراکتر"),
 });
 type Contact = z.infer<typeof ContactSchema>;

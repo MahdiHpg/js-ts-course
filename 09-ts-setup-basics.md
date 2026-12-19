@@ -1,157 +1,184 @@
-# فصل ۹ — TypeScript از صفر: نصب، annotate پایه
+# فصل ۹ — TypeScript از صفر: نصب، کامپایل و تایپ‌های پایه
 
-> 🎯 **هدف بخش دوم:** TS = JS + تایپ. همه‌ی JS فصل ۱-۸ را داری؛ حالا یاد می‌گیری *قبل از اجرا* خطاها را بگیری. نصب، annotate پایه، انواع، توابع — هر مثال JS قبلی، نسخه TS اش را می‌گیرد.
+> 🎯 **هدف بخش دوم:** توی فصل‌های ۱ تا ۸ کل JavaScript رو یاد گرفتی؛ حالا وقتشه سپر ضدباگ بپوشی! **TypeScript** همون JavaScript است به‌علاوه چک کردن تایپ‌ها **قبل از اینکه حتی یک خط کد اجرا بشه**. امروز نصبش رو یاد می‌گیری، فرق کامپایل سنتی با اجرای مستقیم توی Node 24 رو می‌بینی، و راز بزرگ `any` در برابر `unknown` رو کشف می‌کنی.
 
 ---
 
-## ۹.۱ — چرا TypeScript؟ (با یک مثال دردناک)
+## ۹.۱ — چرا TypeScript؟ (با یک زخم واقعی در محیط کار)
+
+تصور کن یک مسابقه رانندگی داریم: JavaScript مثل اینه که با ماشین بری توی پیست، و وسط سرعت ۲۰۰ کیلومتر تازه بفهمی یکی از چرخ‌ها پیچ نداشته (**Runtime Error** — خطا توی مرورگر کاربر!). اما **TypeScript** مربی و بازرسیه که هنوز توی گاراژی (داخل VS Code)، دست می‌ذاره روی چرخ و می‌گه: «داداش پیچ این شُله، اصلاً اجازه استارت نمی‌دم!» (**Compile-time Error**).
 
 ```js
-// ── JavaScript ──
+// ── JavaScript: ساکتِ خطرناک ──
 function getTotal(items) {
   return items.reduce((sum, i) => sum + i.price, 0);
 }
-getTotal("سلام");        // 💥 ارور در RUNTIME — صفحه کاربر!
-getTotal([{ price: "ده" }]);  // "0ده" — باگ خاموش و مخرب!
+getTotal("سلام");              // 💥 ترکید وسط صفحه کاربر! (Runtime Error)
+getTotal([{ price: "ده" }]);   // "0ده" — حتی ارور هم نمی‌ده، فاکتور مشتری رو خراب می‌کنه!
 ```
 
-کد بالا تا اجرا ساکت است — و بعد از deploy می‌میرد. TS همین را **قبل از اجرا** می‌گیرد:
+حالا همون کد با **TypeScript**:
 
 ```ts
-// ── TypeScript ──
+// ── TypeScript: خطا همون ثانیه اول توی ادیتور ──
 type Item = { price: number };
 
 function getTotal(items: Item[]): number {
   return items.reduce((sum, i) => sum + i.price, 0);
 }
 
-getTotal("سلام");             // ❌ ارور در EDITOR — قبل از حتی ذخیره!
-getTotal([{ price: "ده" }]);  // ❌ string به number نمی‌رود
-getTotal([{ price: 50 }]);    // ✅
+getTotal("سلام");              // ❌ خط قرمز همون لحظه توی VS Code!
+getTotal([{ price: "ده" }]);   // ❌ string به جای number قبول نیست
+getTotal([{ price: 50 }]);     // ✅ امن و تمیز
 ```
 
-TS هیچ‌چیز به runtime اضافه نمی‌کند — فقط **چک‌کننده‌ی زمان توسعه** است: کد TS کامپایل می‌شود به JS خالص.
+> 🔑 **جمله طلایی:** «تایپ‌های TS فقط موقع برنامه‌نویسی و چک کردن وجود دارند؛ وقتی کد آماده اجرا می‌شه، تمام برچسب‌های تایپ پاک می‌شن و خروجی نهایی همون JavaScript خالص است!»
 
-> 🔑 جمله کلیدی: «TS فقط در زمان توسعه وجود دارد؛ خروجی نهایی JS خالص است.»
+---
 
-## ۹.۲ — نصب و اجرا
+## ۹.۲ — نصب و دو مسیر اجرا (کامپایل سنتی در برابر Node 24!)
+
+```mermaid
+flowchart TD
+    TS["فایل کد تو: app.ts"] --> PathA["مسیر ۱: کامپایل با tsc<br/>npx tsc app.ts"]
+    TS --> PathB["مسیر ۲: اجرای بومی Node 22.18+ / Node 24<br/>node app.ts ⚡"]
+    PathA --> JS["تولید فایل app.js (تایپ‌ها پاک شدن)"]
+    JS --> RunA["node app.js"]
+    PathB --> Strip["Type-Stripping در حافظه!<br/>(نیاز به erasableSyntaxOnly: true)"]
+    Strip --> RunB["اجرای فوری بدون ساخت فایل اضافه ✅"]
+    style PathB fill:#22c55e,color:#fff
+    style PathA fill:#3b82f6,color:#fff
+```
+
+بیا زمین تمرین TypeScript رو راه بندازیم:
 
 ```bash
 mkdir ts-playground && cd ts-playground
 npm init -y
-npm install -D typescript      # نصب محلی (پیشنهادی)
-npx tsc --init                 # ساخت tsconfig.json
+npm install -D typescript      # نصب محلی کامپایلر TS
+npx tsc --init                 # ساخت فایل تنظیمات tsconfig.json
 
-npx tsc app.ts                 # کامپایل: app.js می‌سازد
-npx tsc --watch                # مانیتور: با هر ذخیره دوباره کامپایل
-npx tsx app.ts                 # اجرای مستقیم TS (بدون کامپایل — برای تمرین/اسکریپت)
+npx tsc app.ts                 # کامپایل دستی: فایل app.js می‌سازه
+npx tsc --watch                # حالت مراقب: هر چی ذخیره کنی خودکار کامپایل می‌کنه
+npx tsx app.ts                 # اجرای فوری TS توی نسخه‌های قدیمی‌تر Node
+node app.ts                    # ⭐ جدید در Node 22.18+ / Node 24: اجرای مستقیم فایل .ts!
 ```
 
-## ۹.۳ — Type Annotation: برچسب‌گذاری
+> 💡 **اجرای مستقیم در Node 22.18+/24 و TS 5.8 `erasableSyntaxOnly`:** نسخه‌های جدید Node.js تایپ‌های TS را خودکار در لحظه حذف (**Type-stripping** — کندنِ برچسب‌های تایپ بدون تغییر دادن خود کد!) می‌کنند و فایل `.ts` را مستقیم اجرا می‌کنند؛ به شرط آنکه از سینتکس‌های زمان‌اجرا مثل `enum` یا `namespace` استفاده نکنی — در **TS 5.8+** با فعال کردن `"erasableSyntaxOnly": true` در `tsconfig.json`، کامپایلر دقیقاً همین ساختارهای غیرقابل حذف را برایت خطا می‌گیرد تا کدت همیشه ۱۰۰٪ سازگار با اجرای بومی Node بماند.
+
+---
+
+## ۹.۳ — Type Annotation و حدس هوشمند (Inference)
+
+**Type Annotation** (حاشیه‌نویسی تایپ — چسباندن برچسبِ جنس روی جعبه متغیر) و **Type Inference** (استنتاج تایپ — وقتی TS انقدر باهوشه که خودش از روی مقدار حدس می‌زنه جنسش چیه!):
 
 ```ts
-// متغیر:
+// با برچسب صریح:
 let name: string = "علی";
 let age: number = 25;
 let isAdmin: boolean = false;
 let ids: number[] = [1, 2, 3];
-let pair: [string, number] = ["علی", 25];   // tuple — طول و نوع ثابت
+let pair: [string, number] = ["علی", 25];   // Tuple (تاپل — آرایه با طول و جایگاه ثابت!)
 
-// 💡 نکته مهم: TS «type inference» دارد — اغلب لازم نیست بنویسی:
-let city = "تهران";        // TS خودش فهمید: string
-city = 5;                  // ❌ ارور! چون از اول string حدس زد
-// قاعده: نوع پیش‌فرض را بنویس وقتی inference نمی‌داند (پارامتر توابع!)
+// 💡 جادوی Type Inference — اغلب لازم نیست خودت تایپ بنویسی:
+let city = "تهران";        // TS خودش فهمید string است!
+// city = 5;               // ❌ خطا! چون از اول string حدس زده
+// قاعده راحت: متغیرها رو بذار خودش حدس بزنه؛ پارامتر توابع رو حتماً خودت بنویس!
 ```
 
-### نوع‌های ویژه
+### نوع‌های ویژه: `union`، `literal`، `any` vs `unknown`، `void` vs `never`
 
 ```ts
 let nothing: undefined = undefined;
 let missing: null = null;
 
-// union — یکی از چند نوع:
+// Union (اجتماع نوع — «یا این، یا اون»):
 let id: string | number;
-id = "abc"; id = 42;       // ✅ هر دو
+id = "abc"; id = 42;       // ✅ هر دو مجاز
 
-// literal type — فقط این مقادیر:
+// Literal Type (مقدار ثابت — فقط همین کلمات دقیق!):
 let direction: "up" | "down" | "left" | "right";
 direction = "up";          // ✅
-direction = "diagonal";    // ❌
+// direction = "diagonal"; // ❌
 
-// any — خاموش کردن TS (دشمن!)
+// ── any: چشم‌بند بستن! (دشمن پروژه) ──
 let loose: any = "هرچی";
-loose.doAnything();        // ❌ چک نمی‌شود — باگ به runtime می‌رود
+loose.doAnything();        // TS سکوت می‌کنه، ولی توی مرورگر می‌ترکه!
 
-// unknown — نسخه امن any: بگیر، ولی قبل مصرف narrow کن
+// ── unknown: جعبه دربسته و امن! ──
 let safe: unknown = getData();
-// safe.toUpperCase();     // ❌ اول بگو چه هستی!
-if (typeof safe === "string") safe.toUpperCase();  // ✅
+// safe.toUpperCase();     // ❌ اجازه نمی‌ده تا بازش نکردی و چک نکردی!
+if (typeof safe === "string") safe.toUpperCase();  // ✅ الان مطمئن شدیم رشته‌ست!
 
-// void و never:
-function log(msg: string): void { console.log(msg); }   // هیچ برنمی‌گرداند
-function fail(): never { throw new Error(); }            // هرگز برنمی‌گردد
+// ── void و never ──
+function log(msg: string): void { console.log(msg); }   // برمی‌گرده ولی چیزی پس نمی‌ده
+function fail(): never { throw new Error(); }            // اصلاً هیچ‌وقت به انتهای تابع نمی‌رسه!
 ```
 
-> 🔑 جمله مصاحبه‌ای: «**any TS را خاموش می‌کند، unknown آن را روشن نگه می‌دارد** — رازها را any نگیر، unknown بگیر و narrow کن.»
+> 🔑 **جمله مصاحبه‌ای:** «`any` بازرسِ TS رو اخراج می‌کنه؛ `unknown` می‌گه بسته اومده ولی تا بازش نکنی و جنسشو چک نکنی (**Type Narrowing**) اجازه دست زدن بهش نداری!»
+
+---
 
 ## ۹.۴ — تایپ توابع و آبجکت‌ها
 
 ```ts
-// توابع — پارامترها اجباری، خروجی معمولاً inference:
+// توابع — پارامترها رو حتماً تایپ کن، خروجی معمولاً خودش حدس زده می‌شه:
 function greet(name: string, excited: boolean = false): string {
   return excited ? `سلام ${name}!` : `سلام ${name}`;
 }
 
-// نوع کل تابع (callback style):
+// تعریف شکل یک تابع (عالی برای Callback ها):
 type Mapper = (n: number) => string;
-const map: Mapper = (n) => String(n);   // پارامترها خودکار تایپ‌دار!
+const mapNum: Mapper = (n) => String(n);   // n خودش خودکار number حساب می‌شه!
 
-// آبجکت — annotation مستقیم:
+// آبجکت با فیلد اختیاری (?) و فقط‌خواندنی (readonly):
 const user: { name: string; age: number; city?: string } = {
   name: "علی",
-  age: 25,            // city? اختیاری است — نداشتنش ارور نیست
+  age: 25,            // city؟ نداریم و مشکلی هم نیست چون ? داره
 };
 
-// readonly — تغییر ممنوع:
 const config: { readonly port: number } = { port: 3000 };
-// config.port = 4000;   // ❌
+// config.port = 4000;   // ❌ قفل شده! تغییر ممنوع
 ```
 
-## ۹.۵ — tsconfig: قوانین پروژه
+---
+
+## ۹.۵ — `tsconfig.json`: قوانین زمین بازی
 
 ```jsonc
-// tsconfig.json — حداقل‌های یک پروژه مدرن:
+// حداقل تنظیمات حرفه‌ای یک پروژه مدرن:
 {
   "compilerOptions": {
     "target": "ES2022",
     "module": "ESNext",
     "moduleResolution": "bundler",
-    "strict": true,              // ⭐⭐ قوانین سخت — همیشه روشن!
-    "noUncheckedIndexedAccess": true,  // آرایه‌ها ممکن است undefined بدهند
+    "strict": true,                    // ⭐⭐ حالت سخت‌گیر — همیشه روشن!
+    "noUncheckedIndexedAccess": true,  // یادت میندازه خونه آرایه ممکنه undefined باشه
+    "erasableSyntaxOnly": true,        // ⭐ TS 5.8+: سازگاری کامل با node app.ts
     "skipLibCheck": true
   }
 }
 ```
 
-**`strict: true` همیشه** — پروژه‌های مدرن (Next.js) پیش‌فرض روشنش می‌کنند. strict خاموش = نصف TS را بیکار کرده‌ای.
+> 💡 همیشه **`"strict": true`** را روشن بذار — خاموش کردن `strict` یعنی زره پوشیده باشی ولی سپرت رو بذاری خونه!
 
 ---
 
 ## ✅ جمع‌بندی فصل
 
-- TS = چک زمان توسعه؛ خروجی JS خالص؛ ارور قبل از اجرا
-- نصب: `npm i -D typescript` + `tsconfig` + `npx tsc --watch` یا `tsx`
-- annotation: متغیر/آرایه/tuple/union/literal/any/**unknown**/void/never
-- inference: اغلب خودش می‌فهمد؛ پارامترها را تو بگو
-- `strict: true` همیشه
+- **TypeScript** فقط در زمان توسعه وجود دارد و خطاها را قبل از اجرا می‌گیرد؛ خروجی نهایی همان JS خالص است.
+- اجرا: با `npx tsc` (تولید `.js`) یا مستقیم با **`node app.ts`** در Node 22.18+/24 (به‌همراه `erasableSyntaxOnly`).
+- **Type Inference**: لازم نیست همه‌جا تایپ بنویسی؛ متغیرها رو حدس می‌زند، پارامتر توابع رو تو بگو.
+- **`any` ممنوع** — همیشه از **`unknown`** + چک کردن نوع استفاده کن.
+- **`strict: true`** همیشه روشن.
 
 ## 📝 تمرین فصل ۹
 
-1. playground بساز و سه نسخه بنویس: نسخه JS باگ‌دار (`getTotal`)، بعد همان با TS — و ارورهای editor را ببین.
-2. برای این تابع TS بنویس: `function repeat(text, times)` — تایپ کامل با پیش‌فرض.
-3. union تمرین: متغیر `status: "idle" | "loading" | "success" | "error"` — مقادیر معتبر/نامعتبر را تست کن و ارورها را بخوان.
-4. فرق `any` و `unknown` را عملاً نشان بده: روی هر دو `.toUpperCase()` صدا بزن — کدام ارور می‌دهد؟ چرا این یعنی امن‌تر؟
-5. تایپ این آبجکت را کامل کن (شهر اختیاری، تگ‌ها آرایه رشته): `const user = { name: "علی", age: 25, city: "تهران", tags: ["js"] }`
+1. یک پروژه تمرینی بساز و تابع باگ‌دار `getTotal` را یک‌بار در JS و یک‌بار در TS بنویس تا خطای قرمز فوری ادیتور را با چشم خودت ببینی.
+2. به این تابع تایپ کامل بده (با مقدار پیش‌فرض برای `times`): `function repeat(text, times)`.
+3. یک متغیر `status: "idle" | "loading" | "success" | "error"` بساز و امتحان کن یک مقدار غلط (مثل `"pending"`) داخلش بریزی — پیام خطای TS را بخوان.
+4. فرق `any` و `unknown` را عملاً تست کن: روی هر دو `.toUpperCase()` صدا بزن و ببین چطور `unknown` جلوی باگ را می‌گیرد.
+5. تایپ دقیق این آبجکت را بنویس (`city` اختیاری، `tags` آرایه رشته): `const user = { name: "علی", age: 25, city: "تهران", tags: ["js"] }`.
 
 <details><summary>جواب‌ها</summary>
 
@@ -161,9 +188,8 @@ function repeat(text: string, times: number = 1): string {
   return text.repeat(times);
 }
 
-// ۴: any بدون ارور اجرا/کامپایل می‌شود و اگر رشته نباشد در runtime می‌شکند؛
-//    unknown بلافاصله ارور می‌دهد: «Object is of type 'unknown'» —
-//    مجبور می‌شوی اول چک کنی (typeof) — یعنی باگ در editor گرفته می‌شود.
+// ۴: روی any خطایی نمی‌ده و اگه داده عدد باشه توی مرورگر می‌ترکه؛
+// روی unknown همون‌جا ارور می‌ده: 'x' is of type 'unknown' — مجبورت می‌کنه اول typeof چک کنی.
 
 // ۵
 const user: {
@@ -175,4 +201,4 @@ const user: {
 ```
 </details>
 
-➡️ **فصل بعد:** interface/type، union های پیشرفته، narrowing و generics.
+➡️ **فصل بعد:** قلب مدل‌سازی در TypeScript — `interface` در برابر `type`، **Type Narrowing** (باریک کردن تایپ)، الگوی طلایی **Discriminated Union** و جادوی **Generics `<T>`**!
